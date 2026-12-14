@@ -1,71 +1,74 @@
 # Cluster maps
 
-ASCII layouts of 42 campus clusters, rendered by `japonette cluster`. Each
-campus has its own directory with one JSON file per physical cluster.
+Text layouts of 42 campus clusters, drawn by `japonette cluster`,
+`japonette me` and `japonette user`. Each campus has its own folder with
+one JSON file per physical cluster.
 
 ```
 clusters/
 ├── tokyo/
 │   ├── c1.json
 │   ├── c2.json
-│   └── ...
-├── paris/
-│   ├── c1.json
-│   └── ...
+│   └── ...            (c1 to c6)
 └── <your-campus>/
     └── <your-cluster>.json    ← add yours
 ```
 
 ## Why contribute
 
-`japonette cluster --user alice` should show *where alice is sitting* —
-useful when you walk into a busy cluster and need to find a friend
-quickly. Without a map for your campus, all the CLI can say is "alice is
-at `c2r1s4`", which is just a string. With a map, it's "alice is at the
-seat circled X, second column from the door."
+Without a map for your campus, `japonette user alice` can only say that
+alice is online at `c2r1s4`. With one, `user` and `me` draw the cluster
+under the profile card with alice's seat marked `[X]`, so you can find
+them in a busy room. `japonette cluster` also lists each mapped cluster
+with its count of occupied and total seats and how many of your friends
+sit there, and
+`japonette cluster <id>` draws one cluster with live occupancy.
 
-The CLI ships with whatever maps people contribute. Adding yours = one
-PR.
+The CLI ships with the maps people contribute. Adding yours is one PR.
 
 ## File naming
 
-Pick a name that reflects the cluster identifier on your campus. Tokyo's
-host pattern is `c1r1s8` (`c<N>r<N>s<N>`), so files are `c1.json`,
-`c2.json` … through `c6.json` for the 6 physical clusters. Other
-campuses can use whatever is intuitive (`paris/c1.json`,
-`paris/cluster-3.json`, `kl/main.json`).
+The folder name is the campus slug: the campus name in lowercase with
+spaces turned into hyphens, as in the `slug` column of
+`japonette campus list`.
 
-The CLI auto-routes `--user alice` to the right file by scanning every
-cluster file at her campus until it finds one whose `hosts` array
-contains her workstation host string.
+The file name, without `.json`, is the cluster's code, so pick the name
+your campus uses for the cluster. Tokyo's hosts look like `c1r1s8`
+(`c<N>r<N>s<N>`), so its files are `c1.json` through `c6.json` for its six
+clusters. `japonette cluster <id>` opens a map by code or by its `name`
+field, ignoring case (`cluster c1` or `cluster "Cluster 1"`).
+
+To place someone, `me` and `user` take the person's primary campus (their
+first campus if none is marked primary) and scan every map in that
+campus's folder for a `hosts` entry equal to their workstation host.
 
 ## JSON schema
 
 ```jsonc
 {
-  // Human-friendly name shown above the map.
-  "name": "Cluster 1 — north floor",
+  // Shown above the map and in the `japonette cluster` list.
+  "name": "Cluster 1",
 
-  // Must match the slug of the campus (lowercase, hyphens for spaces).
-  // Find yours with `japonette campus list`.
+  // Optional and not read by the CLI, which finds maps by folder name.
+  // Keep it equal to the folder name.
   "campus_slug": "tokyo",
 
-  // Optional: your 42 login or name, so reviewers can credit you.
+  // Optional: your 42 login, so reviewers can credit you. Not read by
+  // the CLI.
   "contributed_by": "mosakura",
 
-  // Optional: any notes shown under the header. Where the door is,
-  // landmarks, anything a visitor would find useful.
+  // Optional: notes for people reading the file, such as where the door
+  // is. Not shown by the CLI.
   "notes": "Door is the elevator entrance, top-left.",
 
   // The map itself, one line per array entry.
   //
-  // Draw the room however you want using box-drawing characters,
-  // dashes, arrows, labels — anything plain ASCII. Then put `[·]`
-  // (left bracket, middle dot, right bracket — exactly 3 chars)
-  // wherever a workstation sits.
+  // Draw the room with box-drawing characters, dashes, arrows and
+  // labels. Put `[·]` (left bracket, middle dot, right bracket: exactly
+  // 3 characters) wherever a workstation sits.
   //
-  // The renderer ONLY touches `[·]` tokens. Everything else passes
-  // through untouched.
+  // The renderer only replaces `[·]` tokens. Everything else is printed
+  // as written.
   "ascii": [
     "    door ──────────────────              ",
     "         ▼                                ",
@@ -80,69 +83,77 @@ contains her workstation host string.
     "            [·] 08            [·] 08     "
   ],
 
-  // Workstation host strings, in the SAME reading order as the `[·]`
-  // tokens appear in `ascii` (top-to-bottom, left-to-right within each
-  // line). Get these by running `japonette active --campus <slug>` and
-  // copying the `host` column.
+  // Workstation host strings, in the same reading order as the `[·]`
+  // tokens in `ascii` (top to bottom, left to right within each line).
+  // Copy them from the `host` column of `japonette campus -c <slug>`
+  // (`-n 200`, for example, shows more than the default 50 rows).
   //
-  // Length MUST equal the number of `[·]` tokens in `ascii`. The CLI
-  // errors loudly if the counts don't match.
+  // The length must equal the number of `[·]` tokens in `ascii`. If it
+  // does not, the CLI refuses the file and prints both counts.
   "hosts": [
-    "c1r1s1", "c1r1s2",
-    "c1r1s3", "c1r1s4",
-    "c1r1s5", "c1r1s6",
-    "c1r1s7", "c1r1s8",
-    "c1r2s1", "c1r2s2",
-    "c1r2s3", "c1r2s4",
-    "c1r2s5", "c1r2s6",
-    "c1r2s7", "c1r2s8"
+    "c1r1s1", "c1r2s1",
+    "c1r1s2", "c1r2s2",
+    "c1r1s3", "c1r2s3",
+    "c1r1s4", "c1r2s4",
+    "c1r1s5", "c1r2s5",
+    "c1r1s6", "c1r2s6",
+    "c1r1s7", "c1r2s7",
+    "c1r1s8", "c1r2s8"
   ]
 }
 ```
 
 > The example above uses JSONC (JSON with comments) for readability.
-> Real cluster files must be plain JSON — no comments.
+> Real cluster files must be plain JSON, without comments.
 
 ## Render legend
 
-After the renderer substitutes each `[·]` based on live occupancy:
+Each `[·]` in the file is replaced based on live occupancy:
 
-| In the file | After render | Meaning                       |
-| ----------- | ------------ | ----------------------------- |
-| `[·]`       | `[·]` (dim)  | empty seat                    |
-| `[·]`       | `[■]` (cyan) | someone is at this workstation |
-| `[·]`       | `[X]` (red)  | the `--user` target sits here  |
+| After render | Meaning                                                      |
+| ------------ | ------------------------------------------------------------ |
+| `[·]` (dim)  | empty seat                                                   |
+| `[■]` (cyan) | someone is logged in at this workstation                     |
+| `[X]` (red)  | the seat of the person looked up with `me` or `user <login>` |
 
-The map width never changes — every replacement is also 3 characters.
+`japonette cluster <id>` shows only empty and occupied seats. Every
+replacement is also 3 characters, so the map width never changes.
 
 ## Test your file locally before opening a PR
+
+You need to be logged in: the commands look up the campus and fetch live
+occupancy from the 42 API.
 
 ```bash
 git clone https://github.com/sakemyali/japonette
 cd japonette
 npm install
-
-# Add your file at clusters/<your-campus>/<your-cluster>.json,
-# then run from the repo root:
 npm run build
-JAPONETTE_CLUSTERS_DIR=$(pwd)/clusters node dist/cli.js cluster --campus <your-campus> --name <your-cluster>
+node dist/cli.js login
 
-# Test the X-marks-the-spot rendering:
-JAPONETTE_CLUSTERS_DIR=$(pwd)/clusters node dist/cli.js cluster --campus <your-campus> --user <a-friend-currently-online>
+# Add your file at clusters/<your-campus>/<your-cluster>.json, then:
+JAPONETTE_CLUSTERS_DIR=$(pwd)/clusters node dist/cli.js cluster <your-cluster> -c <your-campus>
+
+# Check the [X] marker with someone who is online in that cluster:
+JAPONETTE_CLUSTERS_DIR=$(pwd)/clusters node dist/cli.js user <their-login>
 ```
 
-If `clusters/<your-campus>/` doesn't exist yet, create it.
+If `clusters/<your-campus>/` does not exist yet, create it. If the id
+matches no map, `cluster` lists the maps it found for the campus; a file
+whose seat and host counts differ stops the command with an error.
 
-You can also drop your file at
-`~/.config/42-cli/clusters/<your-campus>/<your-cluster>.json` to test
-with the installed CLI — that path takes precedence over the bundled
-version, so you don't need a local checkout.
+You can also test with the installed CLI, without a checkout. The CLI
+looks for maps in `$JAPONETTE_CLUSTERS_DIR`, then
+`~/.config/42-cli/clusters/`, then the bundled `clusters/` folder, and the
+first file found with a given name wins. So a file at
+`~/.config/42-cli/clusters/<your-campus>/<your-cluster>.json` is used in
+place of a bundled file with the same name.
 
 ## PR checklist
 
 - [ ] `name` is a short human label
-- [ ] `campus_slug` matches `japonette campus list`
+- [ ] The folder name matches your campus's slug in `japonette campus list`
 - [ ] Every `[·]` in `ascii` has a corresponding entry in `hosts`
-- [ ] `hosts` are in reading order (top-to-bottom, left-to-right)
-- [ ] You've tested locally with `JAPONETTE_CLUSTERS_DIR`
-- [ ] Optional but nice: `contributed_by` and `notes` filled in
+- [ ] `hosts` are in reading order (top to bottom, left to right)
+- [ ] You have tested locally with `JAPONETTE_CLUSTERS_DIR`
+- [ ] Optional: `contributed_by` and `notes` filled in
